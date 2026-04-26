@@ -1,0 +1,806 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>董氏奇穴查詢系統</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@300;400;500;600;700&family=Noto+Sans+TC:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --color-parchment:    #F7EDD8;
+    --color-parchment-dk: #EDD9A3;
+    --color-gold:         #C4933A;
+    --color-gold-lt:      #DBA84C;
+    --color-vermillion:   #8B3A2A;
+    --color-vermillion-dk:#6B2A1A;
+    --color-ink:          #2C1C10;
+    --color-ink-lt:       #5C3D25;
+    --color-ink-mute:     #8A6347;
+    --color-divider:      #D4B887;
+    --color-selected-bg:  #EDD9A3;
+    --color-hover-bg:     #F0E4C4;
+    --color-tag-bg:       rgba(219,168,76,.13);
+    --color-tag-border:   rgba(196,147,58,.4);
+    --font-serif:  'Noto Serif TC', 'Georgia', serif;
+    --font-sans:   'Noto Sans TC', 'Arial', sans-serif;
+    --sidebar-w:   340px;
+    --header-h:    64px;
+    --radius:      4px;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    height: 100%;
+    background: var(--color-parchment);
+    color: var(--color-ink);
+    font-family: var(--font-serif);
+    font-size: 15px;
+    line-height: 1.7;
+  }
+
+  /* ── Header ── */
+  .app-header {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    height: var(--header-h);
+    background: var(--color-vermillion);
+    border-bottom: 2px solid var(--color-vermillion-dk);
+    display: flex; align-items: center; padding: 0 24px;
+    gap: 16px;
+    box-shadow: 0 2px 8px rgba(0,0,0,.25);
+  }
+  .header-ornament {
+    width: 34px; height: 34px;
+    border: 2px solid var(--color-gold);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 15px; color: var(--color-gold);
+    flex-shrink: 0;
+  }
+  .header-title {
+    font-weight: 600; font-size: 20px;
+    color: var(--color-parchment);
+    letter-spacing: .12em;
+    flex: 1;
+  }
+  .header-subtitle {
+    font-family: var(--font-sans);
+    font-size: 11px;
+    color: var(--color-parchment-dk);
+    opacity: .75;
+    letter-spacing: .08em;
+  }
+  .header-badge {
+    font-family: var(--font-sans);
+    font-size: 11px;
+    background: var(--color-gold);
+    color: var(--color-vermillion-dk);
+    padding: 2px 10px;
+    border-radius: 10px;
+    font-weight: 700;
+    letter-spacing: .04em;
+    flex-shrink: 0;
+  }
+
+  /* ── Layout ── */
+  .app-body {
+    display: flex;
+    height: 100vh;
+    padding-top: var(--header-h);
+  }
+
+  /* ── Sidebar ── */
+  .sidebar {
+    width: var(--sidebar-w);
+    flex-shrink: 0;
+    display: flex; flex-direction: column;
+    border-right: 1px solid var(--color-divider);
+    background: #F9F1DF;
+    overflow: hidden;
+  }
+  .search-area {
+    padding: 14px 16px 12px;
+    border-bottom: 1px solid var(--color-divider);
+    background: #F4E8C8;
+  }
+  .search-label {
+    font-family: var(--font-sans);
+    font-size: 10px;
+    color: var(--color-ink-mute);
+    letter-spacing: .12em;
+    margin-bottom: 6px;
+  }
+  .search-wrap { position: relative; }
+  .search-icon {
+    position: absolute; left: 10px; top: 50%; transform: translateY(-50%);
+    color: var(--color-ink-mute); font-size: 14px; pointer-events: none;
+  }
+  .search-input {
+    width: 100%;
+    padding: 8px 10px 8px 32px;
+    border: 1px solid var(--color-divider);
+    border-radius: var(--radius);
+    background: var(--color-parchment);
+    font-family: var(--font-serif); font-size: 14px; color: var(--color-ink);
+    outline: none;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  .search-input:focus {
+    border-color: var(--color-gold);
+    box-shadow: 0 0 0 2px rgba(196,147,58,.3);
+  }
+  .search-input::placeholder { color: var(--color-ink-mute); opacity: .7; }
+  .filter-row { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+  .filter-btn {
+    font-family: var(--font-sans); font-size: 11px;
+    padding: 3px 9px;
+    border-radius: 12px;
+    border: 1px solid var(--color-divider);
+    background: transparent;
+    color: var(--color-ink-lt);
+    cursor: pointer; transition: all .15s;
+    letter-spacing: .04em;
+  }
+  .filter-btn:hover { background: var(--color-hover-bg); border-color: var(--color-gold); }
+  .filter-btn.active {
+    background: var(--color-vermillion);
+    border-color: var(--color-vermillion);
+    color: var(--color-parchment);
+  }
+  .results-header {
+    padding: 8px 16px 6px;
+    border-bottom: 1px solid var(--color-divider);
+    display: flex; align-items: center;
+  }
+  .results-count {
+    font-family: var(--font-sans); font-size: 11px;
+    color: var(--color-ink-mute); letter-spacing: .06em;
+  }
+  .results-count .count-num { color: var(--color-gold); font-weight: 700; }
+  .acupoint-list { flex: 1; overflow-y: auto; padding: 6px 0; }
+  .acupoint-list::-webkit-scrollbar { width: 4px; }
+  .acupoint-list::-webkit-scrollbar-thumb { background: var(--color-divider); border-radius: 2px; }
+  .list-section-title {
+    font-family: var(--font-sans); font-size: 10px;
+    color: var(--color-ink-mute); letter-spacing: .14em;
+    padding: 10px 16px 4px; text-transform: uppercase;
+  }
+  .list-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 9px 16px;
+    cursor: pointer; transition: background .1s;
+    border-left: 3px solid transparent;
+  }
+  .list-item:hover { background: var(--color-hover-bg); }
+  .list-item.active {
+    background: var(--color-selected-bg);
+    border-left-color: var(--color-vermillion);
+  }
+  .list-item-code {
+    font-family: var(--font-sans); font-size: 11px;
+    color: var(--color-gold); font-weight: 700;
+    min-width: 40px; letter-spacing: .04em;
+  }
+  .list-item-name { font-size: 15px; color: var(--color-ink); font-weight: 500; }
+  .list-item-name em { color: var(--color-vermillion); font-style: normal; font-weight: 700; }
+  .list-item-region {
+    margin-left: auto;
+    font-family: var(--font-sans); font-size: 10px;
+    color: var(--color-ink-mute);
+    background: var(--color-tag-bg);
+    border: 1px solid var(--color-tag-border);
+    padding: 1px 6px; border-radius: 8px; white-space: nowrap;
+  }
+  .no-results {
+    padding: 24px 16px; text-align: center;
+    font-family: var(--font-sans); font-size: 13px;
+    color: var(--color-ink-mute); opacity: .7;
+  }
+
+  /* ── Detail Panel ── */
+  .detail-panel {
+    flex: 1; overflow-y: auto;
+    background: var(--color-parchment);
+    display: flex; flex-direction: column;
+  }
+  .detail-panel::-webkit-scrollbar { width: 6px; }
+  .detail-panel::-webkit-scrollbar-thumb { background: var(--color-divider); border-radius: 3px; }
+  .detail-empty {
+    flex: 1; display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    gap: 12px; color: var(--color-ink-mute); opacity: .6;
+  }
+  .detail-empty-glyph { font-size: 56px; line-height: 1; opacity: .3; }
+  .detail-empty-text { font-family: var(--font-sans); font-size: 14px; letter-spacing: .1em; }
+  .detail-content { padding: 32px 40px 48px; max-width: 760px; }
+  .detail-content.hidden { display: none; }
+  .detail-header {
+    display: flex; align-items: flex-start; gap: 20px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--color-divider);
+    margin-bottom: 28px;
+  }
+  .detail-code-badge {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    width: 64px; height: 64px; flex-shrink: 0;
+    border: 2px solid var(--color-gold);
+    border-radius: 50%;
+    background: linear-gradient(135deg, #FDF5E0, #EDD9A3);
+    box-shadow: 0 2px 8px rgba(196,147,58,.2);
+  }
+  .detail-code-num {
+    font-family: var(--font-sans); font-size: 12px; font-weight: 700;
+    color: var(--color-gold); letter-spacing: .04em; line-height: 1.2;
+  }
+  .detail-code-char { font-size: 9px; color: var(--color-ink-mute); font-family: var(--font-sans); }
+  .detail-heading { flex: 1; }
+  .detail-name {
+    font-size: 28px; font-weight: 700;
+    color: var(--color-ink); letter-spacing: .08em; line-height: 1.2;
+  }
+  .detail-region-tag {
+    display: inline-block; margin-top: 6px;
+    font-family: var(--font-sans); font-size: 12px;
+    color: var(--color-vermillion);
+    border: 1px solid rgba(139,58,42,.4);
+    background: rgba(139,58,42,.06);
+    padding: 2px 10px; border-radius: 10px; letter-spacing: .06em;
+  }
+  .detail-alt-names {
+    margin-top: 4px; font-family: var(--font-sans); font-size: 12px;
+    color: var(--color-ink-mute); letter-spacing: .06em;
+  }
+  .detail-section { margin-bottom: 24px; }
+  .detail-section-title {
+    display: flex; align-items: center; gap: 10px;
+    font-family: var(--font-sans); font-size: 11px; font-weight: 700;
+    color: var(--color-vermillion); letter-spacing: .14em;
+    text-transform: uppercase; margin-bottom: 8px;
+  }
+  .detail-section-title::after {
+    content: ''; flex: 1; height: 1px; background: var(--color-divider);
+  }
+  .detail-text {
+    font-size: 14.5px; color: var(--color-ink); line-height: 1.85;
+  }
+  .indications-list { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; }
+  .indications-list li {
+    font-family: var(--font-sans); font-size: 13px; color: var(--color-ink);
+    background: var(--color-tag-bg); border: 1px solid var(--color-tag-border);
+    padding: 4px 12px; border-radius: 4px; line-height: 1.5;
+  }
+  .needling-card {
+    background: linear-gradient(135deg, #FDF8ED, #F5EDD6);
+    border: 1px solid var(--color-divider);
+    border-radius: 6px; padding: 14px 18px;
+  }
+  .needling-row {
+    display: flex; gap: 12px; align-items: baseline;
+    font-size: 14px; line-height: 1.7; color: var(--color-ink);
+  }
+  .needling-row + .needling-row { margin-top: 4px; }
+  .needling-label {
+    font-family: var(--font-sans); font-size: 11px; font-weight: 700;
+    color: var(--color-gold); letter-spacing: .1em; flex-shrink: 0; min-width: 52px;
+  }
+  .notes-box {
+    background: #FFF8EC;
+    border-left: 3px solid var(--color-gold);
+    padding: 10px 14px; border-radius: 0 4px 4px 0;
+    font-family: var(--font-sans); font-size: 13px;
+    color: var(--color-ink-lt); line-height: 1.75;
+  }
+  .classical-divider {
+    text-align: center; color: var(--color-divider);
+    font-size: 18px; letter-spacing: .3em; margin: 20px 0; user-select: none;
+  }
+  * { scrollbar-width: thin; scrollbar-color: var(--color-divider) transparent; }
+
+  @media (max-width: 768px) {
+    :root { --sidebar-w: 100%; }
+    .app-body { flex-direction: column; }
+    .sidebar { width: 100%; height: 40vh; flex-shrink: 0; }
+    .detail-content { padding: 20px 20px 32px; }
+    .detail-name { font-size: 22px; }
+  }
+</style>
+</head>
+<body>
+
+<header class="app-header">
+  <div class="header-ornament">針</div>
+  <div>
+    <div class="header-title">董氏奇穴查詢系統</div>
+    <div class="header-subtitle">Tung's Acupuncture Points Reference</div>
+  </div>
+  <div class="header-badge" id="totalBadge">— 穴</div>
+</header>
+
+<div class="app-body">
+  <aside class="sidebar">
+    <div class="search-area">
+      <div class="search-label">穴位搜尋</div>
+      <div class="search-wrap">
+        <span class="search-icon">⌕</span>
+        <input class="search-input" id="searchInput" type="text"
+               placeholder="輸入穴位名稱或編號…" autocomplete="off" spellcheck="false">
+      </div>
+      <div class="filter-row" id="filterRow">
+        <button class="filter-btn active" data-region="all">全部</button>
+        <button class="filter-btn" data-region="手指">手指</button>
+        <button class="filter-btn" data-region="手掌">手掌</button>
+        <button class="filter-btn" data-region="前臂">前臂</button>
+        <button class="filter-btn" data-region="上臂">上臂</button>
+        <button class="filter-btn" data-region="小腿">小腿</button>
+        <button class="filter-btn" data-region="大腿">大腿</button>
+        <button class="filter-btn" data-region="頭面">頭面</button>
+      </div>
+    </div>
+    <div class="results-header">
+      <span class="results-count" id="resultsCount">
+        顯示 <span class="count-num" id="countNum">0</span> 個穴位
+      </span>
+    </div>
+    <div class="acupoint-list" id="acupointList" role="listbox" aria-label="穴位列表"></div>
+  </aside>
+
+  <main class="detail-panel" id="detailPanel">
+    <div class="detail-empty" id="detailEmpty">
+      <div class="detail-empty-glyph">☯</div>
+      <div class="detail-empty-text">點選左側穴位以查看詳細資料</div>
+    </div>
+    <div class="detail-content hidden" id="detailContent">
+      <div class="detail-header">
+        <div class="detail-code-badge">
+          <div class="detail-code-num" id="d-code">—</div>
+          <div class="detail-code-char">穴號</div>
+        </div>
+        <div class="detail-heading">
+          <div class="detail-name" id="d-name"></div>
+          <div class="detail-region-tag" id="d-region"></div>
+          <div class="detail-alt-names" id="d-alt"></div>
+        </div>
+      </div>
+
+      <div class="detail-section">
+        <div class="detail-section-title">取穴位置</div>
+        <div class="detail-text" id="d-location"></div>
+      </div>
+      <div class="detail-section">
+        <div class="detail-section-title">解剖</div>
+        <div class="detail-text" id="d-anatomy"></div>
+      </div>
+      <div class="detail-section">
+        <div class="detail-section-title">主治</div>
+        <ul class="indications-list" id="d-indications"></ul>
+      </div>
+
+      <div class="classical-divider">◈ ◈ ◈</div>
+
+      <div class="detail-section">
+        <div class="detail-section-title">針法與灸法</div>
+        <div class="needling-card">
+          <div class="needling-row">
+            <span class="needling-label">針法</span>
+            <span id="d-needle"></span>
+          </div>
+          <div class="needling-row">
+            <span class="needling-label">深度</span>
+            <span id="d-depth"></span>
+          </div>
+          <div class="needling-row" id="d-moxa-row">
+            <span class="needling-label">灸法</span>
+            <span id="d-moxa"></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="detail-section" id="d-notes-section">
+        <div class="detail-section-title">注意事項</div>
+        <div class="notes-box" id="d-notes"></div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script>
+// ── Data ──────────────────────────────────────
+const ACUPOINTS = [
+  {
+    id:'11.17', name:'制污穴', region:'手指',
+    regionFull:'一一部位（手指部）', altNames:'',
+    location:'大拇指背側，第一節正中央偏橈側，共三穴，穴距各等分。',
+    anatomy:'有橈神經之皮下支，橈動脈之背側支，屈拇指短肌，拇指固有伸肌。',
+    indications:['惡瘡','惡肉','刀傷','燙傷久不收口','面上黑斑','惡痣'],
+    needle:'以三稜針點刺出血', depth:'不予針深', moxa:'可灸三壯',
+    notes:'本穴為治療各種惡瘡、久不收口傷口之特效穴，以三稜針刺血效果顯著。',
+  },
+  {
+    id:'11.24', name:'木穴', region:'手指',
+    regionFull:'一一部位（手指部）', altNames:'',
+    location:'掌面食指第一節，橈側（E線），共二穴，穴距各等分。',
+    anatomy:'有橈神經皮支，指掌側固有動脈，屈指淺肌之分支。',
+    indications:['肝火旺引起的眼乾','眼睛發紅','結膜炎','角膜炎','肝炎','白內障','鼻涕多'],
+    needle:'直刺', depth:'二至三分', moxa:'可灸',
+    notes:'本穴善治肝腎陰虛所致眼目疾患，與木星穴（22.11）相配效果更佳。',
+  },
+  {
+    id:'11.27', name:'三叉三穴', region:'手指',
+    regionFull:'一一部位（手指部）', altNames:'',
+    location:'手背，無名指與小指叉口正中央，即第四五指掌骨叉口向心端。',
+    anatomy:'有尺神經之手背支，第四骨間動脈背側支，骨間背側肌。',
+    indications:['三叉神經痛','顏面神經麻痺','頭痛','坐骨神經痛','手足麻木'],
+    needle:'直刺或斜刺向上', depth:'五分至一吋', moxa:'可灸三至五壯',
+    notes:'本穴為治療三叉神經痛的要穴，常配靈骨、大白使用。',
+  },
+  {
+    id:'22.01', name:'重子穴', region:'手掌',
+    regionFull:'二二部位（手掌部）', altNames:'',
+    location:'手掌面，大指掌骨與食指掌骨之間，虎口底下約一吋處。',
+    anatomy:'有橈神經淺支，橈動脈掌側支，拇指對掌肌，拇收肌。',
+    indications:['背痛','肺炎','感冒','喉痛','氣喘','心悸'],
+    needle:'直刺', depth:'五分至一吋', moxa:'可灸',
+    notes:'重子、重仙二穴倒馬，為治療背痛特效組合，尤善治肩胛骨附近疼痛。',
+  },
+  {
+    id:'22.02', name:'重仙穴', region:'手掌',
+    regionFull:'二二部位（手掌部）', altNames:'',
+    location:'手掌面，大指掌骨與食指掌骨之間，重子穴下一吋，即掌骨正中央。',
+    anatomy:'有橈神經淺支，橈動脈掌側支，拇指對掌肌，拇收肌。',
+    indications:['背痛','肺炎','退燒','心悸','膝蓋痛'],
+    needle:'直刺', depth:'五分至一吋', moxa:'可灸',
+    notes:'重仙穴常與重子穴合用（倒馬針），相輔相成，治背痛效果顯著。',
+  },
+  {
+    id:'22.04', name:'中白穴', region:'手掌',
+    regionFull:'二二部位（手掌部）', altNames:'鬼門穴',
+    location:'手背第四與第五掌骨之間，距指骨節後一吋五分處。',
+    anatomy:'有尺神經手背支，第四骨間背側動脈，第四骨間肌。',
+    indications:['腰痛','腰酸','背痛','頭暈','眼散光','疲勞','腎炎','膀胱炎','坐骨神經痛'],
+    needle:'直刺', depth:'三至五分', moxa:'可灸三至五壯',
+    notes:'中白穴善補腎氣，為董氏奇穴治腰痛常用要穴。',
+  },
+  {
+    id:'22.05', name:'下白穴', region:'手掌',
+    regionFull:'二二部位（手掌部）', altNames:'',
+    location:'手背第四與第五掌骨之間，中白穴後一吋處。',
+    anatomy:'有尺神經手背支，第四骨間背側動脈，第四骨間肌。',
+    indications:['腰痛','腎炎','膀胱炎','頭暈','眼散光','坐骨神經痛'],
+    needle:'直刺', depth:'三至五分', moxa:'可灸三至五壯',
+    notes:'下白穴常與中白穴倒馬應用，加強補腎功效，治腰痛效果更佳。',
+  },
+  {
+    id:'22.06', name:'靈骨穴', region:'手掌',
+    regionFull:'二二部位（手掌部）', altNames:'',
+    location:'手背，第一與第二掌骨之間，第二掌骨橈側，距掌骨叉口一吋三分處。',
+    anatomy:'有橈神經淺支，拇主要動脈，第一骨間背側肌，拇收肌。',
+    indications:['肺病','頭痛','脊椎骨刺','婦科百病','坐骨神經痛','半身不遂','手腳麻木','腳跟痛'],
+    needle:'直刺貼靠第二掌骨側進針', depth:'一吋五分至二吋', moxa:'可灸',
+    notes:'靈骨穴為董氏奇穴最重要穴位之一，常與大白穴（22.03）倒馬合用，為萬能穴。',
+  },
+  {
+    id:'33.01', name:'火串穴', region:'前臂',
+    regionFull:'三三部位（前臂部）', altNames:'',
+    location:'前臂背側，橈骨外側，腕橫紋上三吋處。',
+    anatomy:'有橈神經深支，橈動脈，伸指總肌，拇長展肌。',
+    indications:['心悸','胸痛','心臟病','手抖','霍亂','嘔吐'],
+    needle:'直刺', depth:'三至五分', moxa:'可灸',
+    notes:'火串穴善治心臟疾患，為董氏前臂部心系疾病要穴。',
+  },
+  {
+    id:'33.11', name:'其門穴', region:'前臂',
+    regionFull:'三三部位（前臂部）', altNames:'',
+    location:'前臂橈骨側，手背面腕橫紋上二吋五分，橈骨外側。',
+    anatomy:'有橈神經淺支，橈動脈，伸拇短肌，橈側伸腕長肌。',
+    indications:['婦女月經不調','赤白帶下','子宮炎','卵巢炎'],
+    needle:'直刺', depth:'三至八分', moxa:'可灸',
+    notes:'其門、其角、其正（33.11—33.13）三穴組合，為治婦科疾病特效穴組。',
+  },
+  {
+    id:'44.06', name:'肩中穴', region:'上臂',
+    regionFull:'四四部位（上臂部）', altNames:'',
+    location:'手臂後側，肩骨縫下二吋半，腋後橫紋與肩峰連線之中點。',
+    anatomy:'有腋神經，橈神經，肱骨後動脈，三角肌，肱三頭肌。',
+    indications:['膝蓋痛','頸項不適','皮膚病','小兒麻痺','蕁麻疹'],
+    needle:'直刺', depth:'六分至一吋', moxa:'可灸',
+    notes:'肩中穴以對側取穴法治療膝痛效果顯著，為上病下治、下病上治之典範。',
+  },
+  {
+    id:'55.01', name:'落通穴', region:'上臂',
+    regionFull:'五五部位（上臂部）', altNames:'',
+    location:'上臂後側，鷹嘴後緣，即肘後橫紋上一吋五分處。',
+    anatomy:'有橈神經，尺神經，臂外側皮神經，肱三頭肌。',
+    indications:['坐骨神經痛','半身不遂','肩臂不舉','頭暈'],
+    needle:'直刺', depth:'五分至一吋', moxa:'可灸三至五壯',
+    notes:'落通穴以全息觀念取穴，上臂對應下肢，善治坐骨神經痛。',
+  },
+  {
+    id:'77.01', name:'正筋穴', region:'小腿',
+    regionFull:'七七部位（小腿部）', altNames:'',
+    location:'足跟後側，阿基里斯腱正中央，距足底三吋五分處。',
+    anatomy:'有腓腸神經，腓腸動脈，阿基里斯腱，蹠屈肌群。',
+    indications:['脊椎骨刺','腰脊椎疼痛','項強','腦脹','腦痛','腦昏','眼發直'],
+    needle:'直刺（在腱旁側進針）', depth:'三至五分', moxa:'可灸五至七壯',
+    notes:'正筋、正宗、正士（77.01—77.03）三穴組合，為治療脊椎疾患之特效穴組。',
+  },
+  {
+    id:'77.02', name:'正宗穴', region:'小腿',
+    regionFull:'七七部位（小腿部）', altNames:'',
+    location:'足跟後側，正筋穴直上二吋，阿基里斯腱正中央。',
+    anatomy:'有腓腸神經，腓腸動脈，阿基里斯腱，小腿三頭肌。',
+    indications:['脊椎骨刺','腰脊疼痛','落枕','頸項強痛','後頭痛'],
+    needle:'直刺（在腱旁側）', depth:'三至五分', moxa:'可灸五壯',
+    notes:'正宗穴與正筋穴同用為倒馬，常加正士穴形成三穴倒馬，效力更強。',
+  },
+  {
+    id:'77.05', name:'木斗穴', region:'小腿',
+    regionFull:'七七部位（小腿部）', altNames:'',
+    location:'足底，第三與第四趾蹠關節後三分之一交界處。',
+    anatomy:'有足底內側神經，足底動脈弓，蹠短肌，趾短屈肌。',
+    indications:['肝病','消化不良','肝炎','肝腫大','疲勞'],
+    needle:'直刺', depth:'三至五分', moxa:'可灸',
+    notes:'木斗、木留（77.05、77.06）倒馬，善治肝病及消化系統疾患。',
+  },
+  {
+    id:'88.01', name:'通關穴', region:'大腿',
+    regionFull:'八八部位（大腿部）', altNames:'',
+    location:'大腿正面，膝蓋骨上緣直上三吋，肌肉隆起之正中央。',
+    anatomy:'有股神經，股動脈分支，股直肌，股中間肌。',
+    indications:['心臟病','心悸','心跳過快','高血壓','心臟擴大','狹心症','霍亂','嘔吐'],
+    needle:'直刺', depth:'一吋至一吋五分', moxa:'可灸五至七壯',
+    notes:'通關、通山、通天（88.01—88.03）三穴為治療心臟病之重要穴組，常合用倒馬。',
+  },
+  {
+    id:'88.02', name:'通山穴', region:'大腿',
+    regionFull:'八八部位（大腿部）', altNames:'',
+    location:'大腿正面，通關穴直上二吋，肌肉隆起之正中央。',
+    anatomy:'有股神經，股動脈分支，股直肌，股中間肌。',
+    indications:['心臟病','心悸','高血壓','心臟擴大','霍亂','嘔吐'],
+    needle:'直刺', depth:'一吋至一吋五分', moxa:'可灸五至七壯',
+    notes:'通山穴與通關、通天合用三穴倒馬，治心臟疾病效力顯著。',
+  },
+  {
+    id:'88.17', name:'明黃穴', region:'大腿',
+    regionFull:'八八部位（大腿部）', altNames:'',
+    location:'大腿內側正中線，膝蓋骨上緣直上三吋，大腿肉隆起正中。',
+    anatomy:'有閉孔神經，股深動脈，縫匠肌，內收長肌，薄肌。',
+    indications:['肝病','肝炎','肝硬化','肝功能不足','眼花','筋痛','神經痛'],
+    needle:'直刺', depth:'一吋五分至二吋五分', moxa:'可灸',
+    notes:'明黃、天黃、其黃（88.17—88.19）三穴倒馬，為治肝病特效穴組，療效卓著。',
+  },
+  {
+    id:'1010.08', name:'鎮靜穴', region:'頭面',
+    regionFull:'十十部位（頭面部）', altNames:'印堂',
+    location:'兩眉頭正中央，即印堂穴。',
+    anatomy:'有眼神經之滑車上神經，額動脈，額肌，皺眉肌，降眉肌。',
+    indications:['神經衰弱','失眠','頭暈','腦充血','高血壓','心悸','神經性頭痛','癲癇'],
+    needle:'斜刺向下或平刺', depth:'三至五分', moxa:'可灸三壯',
+    notes:'鎮靜穴即印堂，位在奇經八脈督脈上，善定心安神，寧心止悸。',
+  },
+];
+
+// ── State ─────────────────────────────────────
+let query = '';
+let activeRegion = 'all';
+let selectedId = null;
+
+// ── Filter ────────────────────────────────────
+function getFiltered() {
+  return ACUPOINTS.filter(p => {
+    if (activeRegion !== 'all' && p.region !== activeRegion) return false;
+    if (!query) return true;
+    const q = query.toLowerCase();
+    return p.name.includes(q) || p.id.includes(q) ||
+           (p.altNames && p.altNames.includes(q)) ||
+           p.indications.some(i => i.includes(q));
+  });
+}
+
+// ── Safe highlight (DOM-based, no innerHTML injection) ──
+function buildHighlightedName(name, q) {
+  const frag = document.createDocumentFragment();
+  if (!q) {
+    frag.appendChild(document.createTextNode(name));
+    return frag;
+  }
+  const lName = name.toLowerCase();
+  const lQ = q.toLowerCase();
+  let i = 0;
+  while (i < name.length) {
+    const idx = lName.indexOf(lQ, i);
+    if (idx === -1) {
+      frag.appendChild(document.createTextNode(name.slice(i)));
+      break;
+    }
+    if (idx > i) frag.appendChild(document.createTextNode(name.slice(i, idx)));
+    const em = document.createElement('em');
+    em.textContent = name.slice(idx, idx + lQ.length);
+    frag.appendChild(em);
+    i = idx + lQ.length;
+  }
+  return frag;
+}
+
+// ── Render List ───────────────────────────────
+function renderList() {
+  const listEl = document.getElementById('acupointList');
+  const countEl = document.getElementById('countNum');
+  const items = getFiltered();
+  countEl.textContent = String(items.length);
+
+  while (listEl.firstChild) listEl.removeChild(listEl.firstChild);
+
+  if (items.length === 0) {
+    const msg = document.createElement('div');
+    msg.className = 'no-results';
+    msg.textContent = '查無符合條件的穴位';
+    listEl.appendChild(msg);
+    return;
+  }
+
+  // Group by region
+  const seen = [];
+  const groups = {};
+  items.forEach(p => {
+    if (!groups[p.regionFull]) { groups[p.regionFull] = []; seen.push(p.regionFull); }
+    groups[p.regionFull].push(p);
+  });
+
+  seen.forEach(regionLabel => {
+    const title = document.createElement('div');
+    title.className = 'list-section-title';
+    title.textContent = regionLabel;
+    listEl.appendChild(title);
+
+    groups[regionLabel].forEach(p => {
+      const item = document.createElement('div');
+      item.className = 'list-item' + (p.id === selectedId ? ' active' : '');
+      item.setAttribute('role', 'option');
+      item.setAttribute('aria-selected', String(p.id === selectedId));
+      item.setAttribute('tabindex', '0');
+      item.dataset.id = p.id;
+
+      const code = document.createElement('span');
+      code.className = 'list-item-code';
+      code.textContent = p.id;
+
+      const nameSpan = document.createElement('span');
+      nameSpan.className = 'list-item-name';
+      nameSpan.appendChild(buildHighlightedName(p.name, query));
+
+      const regionTag = document.createElement('span');
+      regionTag.className = 'list-item-region';
+      regionTag.textContent = p.region;
+
+      item.appendChild(code);
+      item.appendChild(nameSpan);
+      item.appendChild(regionTag);
+
+      item.addEventListener('click', () => selectPoint(p.id));
+      item.addEventListener('keydown', e => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); selectPoint(p.id); }
+      });
+
+      listEl.appendChild(item);
+    });
+  });
+}
+
+// ── Render Detail ─────────────────────────────
+function setText(id, val) {
+  document.getElementById(id).textContent = val;
+}
+
+function selectPoint(id) {
+  selectedId = id;
+  renderList();
+
+  const p = ACUPOINTS.find(a => a.id === id);
+  if (!p) return;
+
+  document.getElementById('detailEmpty').style.display = 'none';
+  const content = document.getElementById('detailContent');
+  content.classList.remove('hidden');
+
+  setText('d-code', p.id);
+  setText('d-name', p.name);
+  setText('d-region', p.regionFull);
+  setText('d-alt', p.altNames ? '別名：' + p.altNames : '');
+  setText('d-location', p.location);
+  setText('d-anatomy', p.anatomy);
+  setText('d-needle', p.needle);
+  setText('d-depth', p.depth);
+
+  const moxaRow = document.getElementById('d-moxa-row');
+  if (p.moxa) {
+    setText('d-moxa', p.moxa);
+    moxaRow.style.display = 'flex';
+  } else {
+    moxaRow.style.display = 'none';
+  }
+
+  // Indications — DOM safe
+  const indList = document.getElementById('d-indications');
+  while (indList.firstChild) indList.removeChild(indList.firstChild);
+  p.indications.forEach(ind => {
+    const li = document.createElement('li');
+    li.textContent = ind;
+    indList.appendChild(li);
+  });
+
+  // Notes
+  const notesSection = document.getElementById('d-notes-section');
+  const notesBox = document.getElementById('d-notes');
+  notesBox.textContent = p.notes || '';
+  notesSection.style.display = p.notes ? 'block' : 'none';
+
+  document.getElementById('detailPanel').scrollTop = 0;
+  scheduleLayout();
+}
+
+// ── Event Listeners ───────────────────────────
+document.getElementById('searchInput').addEventListener('input', e => {
+  query = e.target.value.trim();
+  renderList();
+});
+
+document.getElementById('filterRow').addEventListener('click', e => {
+  const btn = e.target.closest('.filter-btn');
+  if (!btn) return;
+  activeRegion = btn.dataset.region;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderList();
+});
+
+// ── Init ──────────────────────────────────────
+document.getElementById('totalBadge').textContent = ACUPOINTS.length + ' 穴';
+renderList();
+setTimeout(() => selectPoint(ACUPOINTS[0].id), 80);
+
+// ── Pretext Layout ────────────────────────────
+let layoutTimer = null;
+
+function scheduleLayout() {
+  if (layoutTimer) clearTimeout(layoutTimer);
+  layoutTimer = setTimeout(runLayout, 30);
+}
+
+async function initPretext() {
+  await document.fonts.ready;
+  runLayout();
+  const ro = new ResizeObserver(() => scheduleLayout());
+  ro.observe(document.getElementById('detailPanel'));
+}
+
+function runLayout() {
+  if (!window.Pretext) return;
+  const { prepare, layout } = window.Pretext;
+  const els = document.querySelectorAll('.detail-text, .notes-box, .detail-name');
+  els.forEach(el => {
+    const txt = el.textContent.trim();
+    if (!txt) return;
+    try {
+      const font = getComputedStyle(el).font;
+      const lh = parseFloat(getComputedStyle(el).lineHeight) || 24;
+      const { height } = layout(prepare(txt, font), el.clientWidth || 640, lh);
+      el.style.minHeight = height + 'px';
+    } catch (_) { /* non-fatal */ }
+  });
+}
+
+initPretext();
+</script>
+
+<!-- Pretext (vendored, self-contained) -->
+<script src="https://esm.sh/@chenglou/pretext" type="module">
+</script>
+<script type="module">
+  import * as P from 'https://esm.sh/@chenglou/pretext';
+  window.Pretext = P;
+  // trigger layout now that Pretext is ready
+  if (typeof runLayout === 'function') runLayout();
+</script>
+
+</body>
+</html>
